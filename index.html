@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Project Color Clock</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&display=swap" rel="stylesheet">
+  <style>
+    html, body {
+      margin: 0; height: 100%; width: 100%;
+      display: flex; flex-direction: row;
+      background: #ddd;
+      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .fact-sidebar, .right-sidebar {
+      flex: 0 0 20vw;
+      min-width: 150px;
+      height: 100%;
+      background: rgba(30,30,30,0.7);
+      backdrop-filter: blur(12px);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      box-sizing: border-box;
+      position: relative;
+      z-index: 10;
+      color: #fff;
+      border-radius: 20px;
+    }
+
+    .fact-sidebar {
+      padding: 40px 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+
+    .fact-sidebar h3 {
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    .fact-sidebar #fact-text,
+    .fact-sidebar #result-text {
+      font-size: 1.2rem;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .fact-sidebar button {
+      margin: 5px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 50px;
+      background: rgba(255,255,255,0.85);
+      color: #333;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    .fact-sidebar button:hover {
+      background: #fff;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    .main {
+      flex: 1 1 auto;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .container {
+      position: relative;
+      width: 70vmin;
+      height: 70vmin;
+      z-index: 5;
+    }
+
+    .wheel {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      transform-origin: center;
+      mix-blend-mode: multiply;
+    }
+
+    .wheel.seconds {
+      background: conic-gradient(
+        rgba(0,180,255,0.7) 0deg 90deg,
+        rgba(0,180,255,0.1) 180deg 270deg,
+        rgba(0,180,255,0.7) 360deg
+      );
+    }
+    .wheel.minutes {
+      background: conic-gradient(
+        rgba(255,220,0,0.7) 0deg 90deg,
+        rgba(255,220,0,0.1) 180deg 270deg,
+        rgba(255,220,0,0.7) 360deg
+      );
+    }
+    .wheel.hours {
+      background: conic-gradient(
+        rgba(255,60,60,0.7) 0deg 90deg,
+        rgba(255,60,60,0.1) 180deg 270deg,
+        rgba(255,60,60,0.7) 360deg
+      );
+    }
+
+    .hand {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform-origin: bottom center;
+      background: #222;
+    }
+    .hour-hand { width: 2%; height: 25%; }
+    .minute-hand { width: 1.5%; height: 35%; }
+    .second-hand { width: 1%; height: 45%; }
+
+    .center-dot {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 2%; height: 2%;
+      background: #222;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .credits {
+      position: absolute;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+      font-size: 0.9rem;
+      line-height: 1.4;
+    }
+
+    .credits a {
+      color: #fff;
+      text-decoration: underline;
+    }
+
+    .modal {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.3);
+      font-size: 1.5rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.5s;
+      z-index: 999;
+    }
+
+    .modal.show { opacity: 1; pointer-events: auto; }
+
+    .fidget {
+      position: absolute;
+      border-radius: 50%;
+      cursor: pointer;
+      z-index: 2; /* behind clock container */
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LEFT SIDEBAR -->
+  <div class="fact-sidebar" id="factBox">
+    <h3>🧠 True or False?</h3>
+    <div id="fact-text">Loading...</div>
+    <div id="fact-buttons">
+      <button onclick="checkAnswer(true)">True</button>
+      <button onclick="checkAnswer(false)">False</button>
+    </div>
+    <div id="result-text" style="display:none;"></div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="container" id="clock">
+      <div class="wheel hours"></div>
+      <div class="wheel minutes"></div>
+      <div class="wheel seconds"></div>
+      <div class="hand hour-hand"></div>
+      <div class="hand minute-hand"></div>
+      <div class="hand second-hand"></div>
+      <div class="center-dot"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT SIDEBAR with credits -->
+  <div class="right-sidebar">
+    <div class="credits">
+      <p>Corbin Gustafson</p>
+      <p>Project Color Clock</p>
+      <p><a href="https://instagram.com/corbin.gustafson" target="_blank">@corbin.gustafson</a></p>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal" id="result-modal"></div>
+
+  <!-- SMOOTH JAZZ -->
+  <audio id="jazz" loop>
+    <source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_8a8abf72e2.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    // CLOCK
+    const [hW, mW, sW] = ['.hours','.minutes','.seconds'].map(q=>document.querySelector(q));
+    const [hH, mH, sH] = ['.hour-hand','.minute-hand','.second-hand'].map(q=>document.querySelector(q));
+    let clockAngles = {};
+    function updateClock() {
+      const now = new Date();
+      const h = now.getHours()%12 + now.getMinutes()/60;
+      const m = now.getMinutes() + now.getSeconds()/60;
+      const s = now.getSeconds() + now.getMilliseconds()/1000;
+      hW.style.transform = `translate(-50%,-50%) rotate(${h*30}deg)`;
+      mW.style.transform = `translate(-50%,-50%) rotate(${m*6}deg)`;
+      sW.style.transform = `translate(-50%,-50%) rotate(${s*6}deg)`;
+      hH.style.transform = `translate(-50%,-100%) rotate(${h*30}deg)`;
+      mH.style.transform = `translate(-50%,-100%) rotate(${m*6}deg)`;
+      sH.style.transform = `translate(-50%,-100%) rotate(${s*6}deg)`;
+      clockAngles = {h: h*30, m: m*6, s: s*6};
+      requestAnimationFrame(updateClock);
+    }
+    updateClock();
+
+    // FACT GAME
+    const facts = [
+      {text:"Honey never spoils.",isTrue:true},
+      {text:"Humans can breathe underwater.",isTrue:false}
+    ];
+    const fact = facts[Math.floor(Math.random()*facts.length)];
+    document.getElementById('fact-text').textContent = fact.text;
+    function checkAnswer(ans) {
+      const m = document.getElementById('result-modal');
+      m.textContent = ans===fact.isTrue ? "✅ Correct!" : "❌ Incorrect!";
+      m.classList.add('show');
+      setTimeout(()=>m.classList.remove('show'),2000);
+      document.getElementById('fact-text').style.display='none';
+      document.getElementById('fact-buttons').style.display='none';
+      document.getElementById('result-text').style.display='block';
+      document.getElementById('result-text').textContent = ans===fact.isTrue 
+        ? "🎉 Well done! Thanks for playing!" 
+        : "😅 Better luck next time! Thanks for playing!";
+    }
+
+    document.addEventListener('click', () => document.getElementById('jazz').play(), { once:true });
+
+    // PHYSICS FIDGETS — more balls, free travel, color change inside clock
+    const colors = ['#f94144','#f3722c','#f9c74f','#90be6d','#43aa8b','#577590','#9d4edd','#f72585'];
+    const fidgets = [];
+    for (let i=0; i<25; i++) {
+      const f = document.createElement('div');
+      f.className = 'fidget';
+      const size = 15 + Math.random()*20;
+      f.style.width = f.style.height = size + 'px';
+      f.style.background = colors[Math.floor(Math.random()*colors.length)];
+      f.style.left = Math.random()*window.innerWidth + 'px';
+      f.style.top = Math.random()*window.innerHeight + 'px';
+      document.body.appendChild(f);
+      fidgets.push({
+        el: f, r: size/2,
+        x: parseFloat(f.style.left), y: parseFloat(f.style.top),
+        vx: (Math.random()-0.5)*4, vy: (Math.random()-0.5)*4,
+        gravity: false
+      });
+      f.onmouseenter = () => fidgets[i].gravity = true;
+      f.onclick = () => {
+        fidgets[i].vx += (Math.random()-0.5)*15;
+        fidgets[i].vy += (Math.random()-0.5)*15;
+        f.style.background = colors[Math.floor(Math.random()*colors.length)];
+      };
+    }
+
+    let cx, cy, radius;
+    function physics() {
+      const clockRect = document.getElementById('clock').getBoundingClientRect();
+      cx = clockRect.left + clockRect.width/2;
+      cy = clockRect.top + clockRect.height/2;
+      radius = clockRect.width/2;
+
+      fidgets.forEach(f => {
+        if (f.gravity) f.vy += 0.2;
+        f.x += f.vx; f.y += f.vy;
+
+        // window edges bounce
+        if (f.x-f.r < 0 || f.x+f.r > window.innerWidth) f.vx *= -0.9;
+        if (f.y-f.r < 0 || f.y+f.r > window.innerHeight) f.vy *= -0.9;
+
+        // inside clock? change color
+        const dx = f.x - cx;
+        const dy = f.y - cy;
+        const dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < radius - f.r) {
+          const angle = ((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360);
+          if (Math.abs(angle - clockAngles.s) < 90) f.el.style.background = 'rgba(0,180,255,0.7)';
+          else if (Math.abs(angle - clockAngles.m) < 90) f.el.style.background = 'rgba(255,220,0,0.7)';
+          else if (Math.abs(angle - clockAngles.h) < 90) f.el.style.background = 'rgba(255,60,60,0.7)';
+        }
+
+        f.el.style.left = (f.x - f.r) + 'px';
+        f.el.style.top = (f.y - f.r) + 'px';
+      });
+
+      requestAnimationFrame(physics);
+    }
+    physics();
+  </script>
+</body>
+</html>
